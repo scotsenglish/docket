@@ -7,7 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3/lib/msal-browser.min.js"></script>
 <style>
   :root{
     --bg: #FAFAF8;
@@ -459,22 +458,17 @@
   <header>
     <p class="kicker">Quick capture</p>
     <h1>Docket</h1>
-    <p class="sub">Connect once, then <strong>+ Calendar</strong> creates the event directly — no download, no manual step.</p>
+    <p class="sub">Connect Google Calendar once, then <strong>+ Calendar</strong> creates the event directly — Work and Personal items are tagged and color-coded, all on one calendar.</p>
   </header>
 
   <div class="connections">
     <div class="conn-pill" id="googlePill"><span class="dot"></span><span id="googlePillLabel">Google Calendar: not connected</span> <button id="googleConnectBtn">Connect</button></div>
-    <div class="conn-pill" id="msPill"><span class="dot"></span><span id="msPillLabel">Outlook: not connected</span> <button id="msConnectBtn">Connect</button></div>
     <span class="settings-toggle" id="settingsToggle">Client ID settings</span>
   </div>
 
   <div class="settings-panel" id="settingsPanel">
     <label for="googleClientId">Google OAuth Client ID</label>
     <input type="text" id="googleClientId" placeholder="xxxxx.apps.googleusercontent.com">
-    <label for="msClientId">Microsoft (Azure) Application (client) ID</label>
-    <input type="text" id="msClientId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
-    <label for="msTenant">Microsoft tenant (optional — leave as "common" for personal + work accounts, or use your org's tenant ID)</label>
-    <input type="text" id="msTenant" placeholder="common">
     <button class="save-cfg" id="saveCfgBtn">Save</button>
   </div>
 
@@ -488,7 +482,7 @@
         <button data-cat="personal">Personal</button>
       </div>
       <input type="datetime-local" id="dueInput" class="dt-input" title="Due date (optional)">
-      <div class="remind-pill" id="flagRemind"><span class="remind-dot"></span><span id="remindLabel">Send to Outlook</span></div>
+      <div class="remind-pill" id="flagRemind"><span class="remind-dot"></span><span id="remindLabel">Send to Google Calendar</span></div>
       <button class="btn-add" id="addBtn">Add</button>
     </div>
   </div>
@@ -544,11 +538,9 @@ async function storageSet(key, value){
   return { key, value, shared: false };
 }
 
-let cfg = { googleClientId: '', msClientId: '', msTenant: 'common' };
+let cfg = { googleClientId: '' };
 let googleToken = null;
 let googleTokenClient = null;
-let msalInstance = null;
-let msAccount = null;
 
 const statusMsg = document.getElementById('statusMsg');
 function setStatus(text, type){
@@ -562,14 +554,10 @@ async function loadConfig(){
     if(res && res.value){ cfg = { ...cfg, ...JSON.parse(res.value) }; }
   }catch(e){ /* no config yet */ }
   document.getElementById('googleClientId').value = cfg.googleClientId || '';
-  document.getElementById('msClientId').value = cfg.msClientId || '';
-  document.getElementById('msTenant').value = cfg.msTenant || 'common';
 }
 
 async function saveConfig(){
   cfg.googleClientId = document.getElementById('googleClientId').value.trim();
-  cfg.msClientId = document.getElementById('msClientId').value.trim();
-  cfg.msTenant = document.getElementById('msTenant').value.trim() || 'common';
   try{
     await storageSet(CFG_KEY, JSON.stringify(cfg));
     setStatus('Settings saved.', 'ok');
@@ -597,19 +585,6 @@ function updateConnPills(){
     gLabel.textContent = 'Google Calendar: not connected';
     gBtn.textContent = 'Connect';
   }
-
-  const mPill = document.getElementById('msPill');
-  const mLabel = document.getElementById('msPillLabel');
-  const mBtn = document.getElementById('msConnectBtn');
-  if(msAccount){
-    mPill.classList.add('connected');
-    mLabel.textContent = 'Outlook: connected';
-    mBtn.textContent = 'Reconnect';
-  } else {
-    mPill.classList.remove('connected');
-    mLabel.textContent = 'Outlook: not connected';
-    mBtn.textContent = 'Connect';
-  }
 }
 
 function connectGoogle(){
@@ -635,52 +610,7 @@ function connectGoogle(){
   googleTokenClient.requestAccessToken();
 }
 
-async function connectMicrosoft(){
-  if(!cfg.msClientId){
-    setStatus('Add your Microsoft Application (client) ID in "Client ID settings" first.', 'error');
-    document.getElementById('settingsPanel').classList.add('open');
-    return;
-  }
-  if(typeof msal === 'undefined'){
-    setStatus('Microsoft library still loading — try again in a second.', 'error');
-    return;
-  }
-  try{
-    msalInstance = new msal.PublicClientApplication({
-      auth: {
-        clientId: cfg.msClientId,
-        authority: 'https://login.microsoftonline.com/' + (cfg.msTenant || 'common'),
-        redirectUri: window.location.href.split('#')[0]
-      }
-    });
-    await msalInstance.initialize();
-    const loginResp = await msalInstance.loginPopup({ scopes: ['Calendars.ReadWrite'] });
-    msAccount = loginResp.account;
-    setStatus('Outlook connected.', 'ok');
-    updateConnPills();
-  }catch(e){
-    setStatus('Outlook connection failed: ' + (e.message || e), 'error');
-  }
-}
-
-async function getMsToken(){
-  if(!msalInstance || !msAccount) return null;
-  try{
-    const res = await msalInstance.acquireTokenSilent({ scopes: ['Calendars.ReadWrite'], account: msAccount });
-    return res.accessToken;
-  }catch(e){
-    try{
-      const res = await msalInstance.acquireTokenPopup({ scopes: ['Calendars.ReadWrite'] });
-      return res.accessToken;
-    }catch(e2){
-      setStatus('Could not get Outlook access token: ' + (e2.message || e2), 'error');
-      return null;
-    }
-  }
-}
-
 document.getElementById('googleConnectBtn').onclick = connectGoogle;
-document.getElementById('msConnectBtn').onclick = connectMicrosoft;
 
 const input = document.getElementById('input');
 const dueInput = document.getElementById('dueInput');
@@ -690,7 +620,7 @@ const remindLabel = document.getElementById('remindLabel');
 const addBtn = document.getElementById('addBtn');
 const lists = document.getElementById('lists');
 
-function calendarFor(cat){ return cat === 'work' ? 'Outlook' : 'Google Calendar'; }
+function calendarFor(cat){ return 'Google Calendar'; }
 
 document.querySelectorAll('#catFilterGroup .chip').forEach(btn => {
   btn.onclick = () => {
@@ -822,7 +752,7 @@ function downloadICS(it){
     'DTSTAMP:' + toICSDate(now),
     'DTSTART:' + toICSDate(start),
     'DTEND:' + toICSDate(end),
-    'SUMMARY:' + escapeICS(it.text),
+    'SUMMARY:' + escapeICS(`[${it.category === 'work' ? 'Work' : 'Personal'}] ${it.text}`),
     'CATEGORIES:' + (it.category === 'work' ? 'Work' : 'Personal'),
     'BEGIN:VALARM',
     'TRIGGER:-PT30M',
@@ -850,12 +780,17 @@ function isoLocal(d){
          pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00';
 }
 
+// Google Calendar colorId reference: 9 = Blueberry (blue), 6 = Tangerine (orange)
+function colorIdFor(category){ return category === 'work' ? '9' : '6'; }
+
 async function createGoogleEvent(it){
   const start = new Date(it.due);
   const end = new Date(start.getTime() + 30*60000);
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const tagLabel = it.category === 'work' ? 'Work' : 'Personal';
   const body = {
-    summary: it.text,
+    summary: `[${tagLabel}] ${it.text}`,
+    colorId: colorIdFor(it.category),
     start: { dateTime: isoLocal(start), timeZone: tz },
     end: { dateTime: isoLocal(end), timeZone: tz },
     reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 30 }] }
@@ -869,40 +804,11 @@ async function createGoogleEvent(it){
   return res.json();
 }
 
-async function createOutlookEvent(it){
-  const token = await getMsToken();
-  if(!token) throw new Error('No Outlook access token');
-  const start = new Date(it.due);
-  const end = new Date(start.getTime() + 30*60000);
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const body = {
-    subject: it.text,
-    start: { dateTime: isoLocal(start), timeZone: tz },
-    end: { dateTime: isoLocal(end), timeZone: tz },
-    isReminderOn: true,
-    reminderMinutesBeforeStart: 30
-  };
-  const res = await fetch('https://graph.microsoft.com/v1.0/me/events', {
-    method: 'POST',
-    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-  if(!res.ok){ throw new Error('Microsoft Graph error ' + res.status); }
-  return res.json();
-}
-
 async function pushToCalendar(it){
-  const wantsGoogle = it.category === 'personal';
   try{
-    if(wantsGoogle){
-      if(!googleToken){ setStatus('Connect Google Calendar first (top of page).', 'error'); return; }
-      await createGoogleEvent(it);
-      setStatus('Added "' + it.text.slice(0,40) + '" to Google Calendar.', 'ok');
-    } else {
-      if(!msAccount){ setStatus('Connect Outlook first (top of page).', 'error'); return; }
-      await createOutlookEvent(it);
-      setStatus('Added "' + it.text.slice(0,40) + '" to Outlook.', 'ok');
-    }
+    if(!googleToken){ setStatus('Connect Google Calendar first (top of page).', 'error'); return; }
+    await createGoogleEvent(it);
+    setStatus('Added "' + it.text.slice(0,40) + '" to Google Calendar (' + (it.category === 'work' ? 'Work' : 'Personal') + ').', 'ok');
   }catch(e){
     setStatus('Could not create the event: ' + (e.message || e) + '. Downloading a backup .ics instead.', 'error');
     downloadICS(it);
@@ -974,7 +880,7 @@ function renderItem(it){
         ${remindBadge}
       </div>
     </div>
-    ${it.due ? `<button class="cal-btn" data-id="${it.id}">+ ${it.category === 'personal' ? 'Google Calendar' : 'Outlook'}</button>` : ''}
+    ${it.due ? `<button class="cal-btn" data-id="${it.id}">+ Google Calendar</button>` : ''}
     <button class="edit-btn" data-id="${it.id}">✎</button>
     <button class="del" data-id="${it.id}">×</button>
   `;
