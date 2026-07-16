@@ -694,7 +694,7 @@ async function storageSet(key, value){
   return { key, value, shared: false };
 }
 
-let cfg = { googleClientId: '' };
+let cfg = { googleClientId: '', googleEverConnected: false };
 let googleToken = null;
 let googleTokenClient = null;
 
@@ -743,6 +743,14 @@ function updateConnPills(){
   }
 }
 
+let tokenRefreshTimer = null;
+
+function scheduleTokenRefresh(expiresInSeconds){
+  if(tokenRefreshTimer) clearTimeout(tokenRefreshTimer);
+  const refreshInMs = Math.max((expiresInSeconds - 300), 30) * 1000; // refresh 5 min before it expires
+  tokenRefreshTimer = setTimeout(() => attemptSilentGoogleConnect(), refreshInMs);
+}
+
 function connectGoogle(){
   if(!cfg.googleClientId){
     setStatus('Add your Google OAuth Client ID in "Client ID settings" first.', 'error');
@@ -759,11 +767,38 @@ function connectGoogle(){
     callback: (resp) => {
       if(resp.error){ setStatus('Google connection failed: ' + resp.error, 'error'); return; }
       googleToken = resp.access_token;
+      cfg.googleEverConnected = true;
+      storageSet(CFG_KEY, JSON.stringify(cfg));
       setStatus('Google Calendar connected.', 'ok');
       updateConnPills();
+      scheduleTokenRefresh(resp.expires_in || 3600);
     }
   });
   googleTokenClient.requestAccessToken();
+}
+
+// Tries to reconnect without showing any popup — works as long as the person
+// is still signed in to this Google account in the browser and has connected before.
+// If that's not possible (first visit, revoked access, signed out), it fails quietly
+// and the person just sees the normal "Connect" button.
+function attemptSilentGoogleConnect(){
+  if(!cfg.googleClientId || !cfg.googleEverConnected) return;
+  if(typeof google === 'undefined' || !google.accounts){
+    setTimeout(attemptSilentGoogleConnect, 300);
+    return;
+  }
+  const client = google.accounts.oauth2.initTokenClient({
+    client_id: cfg.googleClientId,
+    scope: 'https://www.googleapis.com/auth/calendar.events',
+    callback: (resp) => {
+      if(resp.error) return; // fail quietly — person can still hit Connect manually
+      googleToken = resp.access_token;
+      updateConnPills();
+      scheduleTokenRefresh(resp.expires_in || 3600);
+    }
+  });
+  googleTokenClient = client;
+  client.requestAccessToken({ prompt: '' });
 }
 
 document.getElementById('googleConnectBtn').onclick = connectGoogle;
@@ -1374,7 +1409,7 @@ function render(){
   renderSection(lists, 'done', 'Completed', done.slice(0,20), false);
 }
 
-loadConfig();
+loadConfig().then(() => attemptSilentGoogleConnect());
 updateConnPills();
 load();
 
