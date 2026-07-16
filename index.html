@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Docket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3/lib/msal-browser.min.js"></script>
+<style>
+  :root{
+    --bg: #FAFAF8;
+    --ink: #16171B;
+    --ink-soft: #75767E;
+    --ink-faint: #B4B4BA;
+    --line: #E8E7E3;
+    --card: #FFFFFF;
+
+    --work: #33415C;
+    --work-tint: #EDF0F5;
+    --personal: #8A6B3D;
+    --personal-tint: #F5EFE2;
+    --overdue: #A8342A;
+    --overdue-tint: #F9EAE8;
+    --soon: #9C7A2E;
+    --soon-tint: #F8F1E1;
+
+    --shadow: rgba(22,23,27,0.06);
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    background:var(--bg);
+    font-family:'Inter', sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    padding:56px 20px 90px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{ max-width:600px; margin:0 auto; }
+
+  header{ margin-bottom:36px; }
+  .kicker{
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    font-weight:600;
+    margin:0 0 10px;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:34px;
+    letter-spacing:-0.02em;
+    margin:0 0 8px;
+    position:relative;
+    display:inline-block;
+  }
+  h1::after{
+    content:'';
+    position:absolute;
+    left:1px; bottom:2px;
+    width:38px; height:3px;
+    background:var(--work);
+    border-radius:2px;
+  }
+  .sub{
+    margin:14px 0 0;
+    color:var(--ink-soft);
+    font-size:13.5px;
+    line-height:1.6;
+    max-width:460px;
+  }
+
+  .connections{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:16px;
+    align-items:center;
+  }
+  .conn-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    font-size:12px;
+    font-weight:500;
+    padding:6px 12px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:var(--card);
+    color:var(--ink-soft);
+  }
+  .conn-pill .dot{ width:6px; height:6px; border-radius:50%; background:var(--ink-faint); }
+  .conn-pill.connected{ border-color:var(--ink); color:var(--ink); }
+  .conn-pill.connected .dot{ background:#3D7A4B; }
+  .conn-pill button{
+    border:none; background:none; cursor:pointer;
+    font-size:12px; font-weight:600; color:var(--ink);
+    text-decoration:underline; padding:0; font-family:'Inter', sans-serif;
+  }
+  .settings-toggle{
+    font-size:11.5px; color:var(--ink-faint); cursor:pointer;
+    text-decoration:underline; margin-left:auto;
+  }
+  .settings-panel{
+    display:none;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px;
+    margin-bottom:16px;
+    font-size:12.5px;
+  }
+  .settings-panel.open{ display:block; }
+  .settings-panel label{ display:block; color:var(--ink-soft); margin:8px 0 4px; }
+  .settings-panel input{
+    width:100%; border:1px solid var(--line); border-radius:6px;
+    padding:6px 8px; font-family:'Inter', sans-serif; font-size:12.5px;
+    background:var(--bg); color:var(--ink);
+  }
+  .settings-panel .save-cfg{
+    margin-top:10px; background:var(--ink); color:#fff; border:none;
+    border-radius:7px; padding:6px 14px; font-size:12px; font-weight:600; cursor:pointer;
+  }
+  .status-msg{
+    font-size:12px; color:var(--ink-soft); margin:-6px 0 16px 2px; min-height:16px;
+  }
+  .status-msg.error{ color:var(--overdue); }
+  .status-msg.ok{ color:#3D7A4B; }
+
+  .composer{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:18px 18px 14px;
+    margin-bottom:40px;
+  }
+  .composer textarea{
+    width:100%;
+    border:none;
+    resize:none;
+    font-family:'Inter', sans-serif;
+    font-size:15.5px;
+    font-weight:400;
+    color:var(--ink);
+    outline:none;
+    min-height:26px;
+    line-height:1.5;
+    background:transparent;
+  }
+  .composer textarea::placeholder{ color:var(--ink-faint); }
+
+  .composer-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+    margin-top:14px;
+    padding-top:14px;
+    border-top:1px solid var(--line);
+  }
+
+  .toggle{
+    display:inline-flex;
+    border:1px solid var(--line);
+    border-radius:8px;
+    overflow:hidden;
+  }
+  .toggle button{
+    border:none;
+    background:var(--card);
+    color:var(--ink-soft);
+    font-family:'Inter', sans-serif;
+    font-size:12.5px;
+    font-weight:500;
+    padding:7px 13px;
+    cursor:pointer;
+    letter-spacing:0.01em;
+  }
+  .toggle button.active[data-cat="work"]{ background:var(--work); color:#fff; }
+  .toggle button.active[data-cat="personal"]{ background:var(--personal); color:#fff; }
+
+  .dt-input{
+    font-size:12.5px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:6.5px 10px;
+    color:var(--ink-soft);
+    font-family:'Inter', sans-serif;
+    background:var(--card);
+  }
+
+  .remind-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    font-size:12px;
+    font-weight:500;
+    padding:7px 12px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    cursor:pointer;
+    user-select:none;
+  }
+  .remind-pill.active{
+    border-color:var(--ink);
+    color:var(--ink);
+    background:#F1F1EF;
+  }
+  .remind-dot{
+    width:6px; height:6px; border-radius:50%;
+    background:var(--ink-faint);
+  }
+  .remind-pill.active .remind-dot{ background:var(--ink); }
+
+  .btn-add{
+    margin-left:auto;
+    background:var(--ink);
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    padding:8px 16px;
+    font-size:13px;
+    font-weight:600;
+    font-family:'Inter', sans-serif;
+    cursor:pointer;
+    letter-spacing:0.01em;
+  }
+  .btn-add:hover{ background:#000; }
+
+  .section{ margin-bottom:30px; }
+  .section-head{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:0 0 12px 2px;
+  }
+  .section-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .section.overdue .section-title{ color:var(--overdue); }
+  .section-count{
+    font-size:11px;
+    font-weight:600;
+    color:var(--ink-faint);
+  }
+  .section-line{
+    flex:1;
+    height:1px;
+    background:var(--line);
+  }
+
+  .filter-bar{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+    margin-bottom:22px;
+  }
+  .filter-group{
+    display:inline-flex;
+    gap:4px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:3px;
+  }
+  .chip{
+    border:none;
+    background:transparent;
+    color:var(--ink-soft);
+    font-family:'Inter', sans-serif;
+    font-size:12px;
+    font-weight:500;
+    padding:5px 10px;
+    border-radius:6px;
+    cursor:pointer;
+  }
+  .chip.active{ background:var(--ink); color:#fff; }
+  .search-input{
+    flex:1;
+    min-width:140px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:7px 12px;
+    font-family:'Inter', sans-serif;
+    font-size:12.5px;
+    color:var(--ink);
+    background:var(--card);
+    outline:none;
+  }
+  .search-input::placeholder{ color:var(--ink-faint); }
+
+  .month-group{ margin-bottom:14px; }
+  .month-label{
+    font-family:'Inter', sans-serif;
+    font-size:11.5px;
+    font-weight:600;
+    color:var(--ink-faint);
+    letter-spacing:0.03em;
+    margin:0 0 8px 2px;
+  }
+
+  .edit-form{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .edit-form textarea{
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:8px 10px;
+    font-family:'Inter', sans-serif;
+    font-size:14.5px;
+    color:var(--ink);
+    resize:vertical;
+    min-height:44px;
+  }
+  .edit-form-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+  }
+  .edit-save, .edit-cancel{
+    border:none;
+    border-radius:7px;
+    padding:6px 13px;
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    font-family:'Inter', sans-serif;
+  }
+  .edit-save{ background:var(--ink); color:#fff; }
+  .edit-cancel{ background:transparent; color:var(--ink-soft); }
+  .edit-btn{
+    flex-shrink:0;
+    border:none; background:none;
+    color:var(--ink-faint);
+    cursor:pointer;
+    font-size:13px;
+    padding:2px 4px;
+    font-family:'Inter', sans-serif;
+  }
+  .edit-btn:hover{ color:var(--ink); }
+
+  .item{
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:13px 14px;
+    margin-bottom:8px;
+    transition:box-shadow .15s ease;
+  }
+  .item:hover{ box-shadow:0 2px 10px var(--shadow); }
+
+  .check{
+    flex-shrink:0;
+    width:19px; height:19px;
+    border-radius:6px;
+    border:1.6px solid var(--ink-faint);
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    margin-top:2px;
+    background:var(--card);
+  }
+  .check svg{ display:none; width:12px; height:12px; }
+  .item.done .check{ background:var(--ink); border-color:var(--ink); }
+  .item.done .check svg{ display:block; stroke:#fff; }
+  .item.done .item-text{ text-decoration:line-through; color:var(--ink-faint); }
+
+  .item-body{ flex:1; min-width:0; }
+  .item-text{
+    font-size:14.5px;
+    line-height:1.45;
+    word-break:break-word;
+    white-space:pre-wrap;
+  }
+  .item-meta{
+    margin-top:7px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    align-items:center;
+  }
+  .tag{
+    font-size:11px;
+    font-weight:600;
+    padding:3px 9px;
+    border-radius:6px;
+    letter-spacing:0.01em;
+  }
+  .tag.work{ background:var(--work-tint); color:var(--work); }
+  .tag.personal{ background:var(--personal-tint); color:var(--personal); }
+  .tag.due{ background:#F1F1EF; color:var(--ink-soft); }
+  .tag.due.soon{ background:var(--soon-tint); color:var(--soon); }
+  .tag.due.overdue{ background:var(--overdue-tint); color:var(--overdue); }
+  .tag.remind{
+    background:transparent;
+    border:1px solid var(--ink-faint);
+    color:var(--ink-soft);
+  }
+
+  .del{
+    flex-shrink:0;
+    border:none; background:none;
+    color:var(--ink-faint);
+    cursor:pointer;
+    font-size:16px;
+    line-height:1;
+    padding:2px 4px;
+    font-family:'Inter', sans-serif;
+  }
+  .del:hover{ color:var(--overdue); }
+
+  .cal-btn{
+    flex-shrink:0;
+    border:1px solid var(--line);
+    background:var(--card);
+    color:var(--ink-soft);
+    cursor:pointer;
+    font-size:11px;
+    font-weight:600;
+    padding:5px 10px;
+    border-radius:7px;
+    font-family:'Inter', sans-serif;
+    white-space:nowrap;
+    margin-top:1px;
+  }
+  .cal-btn:hover{ border-color:var(--ink); color:var(--ink); }
+
+  .empty{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:14px;
+    padding:40px 0;
+    border:1px dashed var(--line);
+    border-radius:12px;
+  }
+  .loading{ text-align:center; color:var(--ink-soft); padding:40px 0; font-size:13px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">Quick capture</p>
+    <h1>Docket</h1>
+    <p class="sub">Connect once, then <strong>+ Calendar</strong> creates the event directly — no download, no manual step.</p>
+  </header>
+
+  <div class="connections">
+    <div class="conn-pill" id="googlePill"><span class="dot"></span><span id="googlePillLabel">Google Calendar: not connected</span> <button id="googleConnectBtn">Connect</button></div>
+    <div class="conn-pill" id="msPill"><span class="dot"></span><span id="msPillLabel">Outlook: not connected</span> <button id="msConnectBtn">Connect</button></div>
+    <span class="settings-toggle" id="settingsToggle">Client ID settings</span>
+  </div>
+
+  <div class="settings-panel" id="settingsPanel">
+    <label for="googleClientId">Google OAuth Client ID</label>
+    <input type="text" id="googleClientId" placeholder="xxxxx.apps.googleusercontent.com">
+    <label for="msClientId">Microsoft (Azure) Application (client) ID</label>
+    <input type="text" id="msClientId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+    <label for="msTenant">Microsoft tenant (optional — leave as "common" for personal + work accounts, or use your org's tenant ID)</label>
+    <input type="text" id="msTenant" placeholder="common">
+    <button class="save-cfg" id="saveCfgBtn">Save</button>
+  </div>
+
+  <div class="status-msg" id="statusMsg"></div>
+
+  <div class="composer">
+    <textarea id="input" placeholder="What's on your mind?" rows="1"></textarea>
+    <div class="composer-row">
+      <div class="toggle">
+        <button data-cat="work" class="active">Work</button>
+        <button data-cat="personal">Personal</button>
+      </div>
+      <input type="datetime-local" id="dueInput" class="dt-input" title="Due date (optional)">
+      <div class="remind-pill" id="flagRemind"><span class="remind-dot"></span><span id="remindLabel">Send to Outlook</span></div>
+      <button class="btn-add" id="addBtn">Add</button>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <div class="filter-group" id="catFilterGroup">
+      <button class="chip active" data-val="all">All</button>
+      <button class="chip" data-val="work">Work</button>
+      <button class="chip" data-val="personal">Personal</button>
+    </div>
+    <div class="filter-group" id="statusFilterGroup">
+      <button class="chip active" data-val="active">Active</button>
+      <button class="chip" data-val="done">Done</button>
+      <button class="chip" data-val="all">All</button>
+    </div>
+    <input type="text" class="search-input" id="searchInput" placeholder="Search notes…">
+  </div>
+
+  <div id="lists">
+    <div class="loading">Loading your docket…</div>
+  </div>
+</div>
+
+<script>
+const KEY = 'docket:items';
+const CFG_KEY = 'docket:config';
+let items = [];
+let category = 'work';
+let remindFlag = false;
+let editingId = null;
+let filterCategory = 'all';
+let filterStatus = 'active';
+let searchQuery = '';
+
+let cfg = { googleClientId: '', msClientId: '', msTenant: 'common' };
+let googleToken = null;
+let googleTokenClient = null;
+let msalInstance = null;
+let msAccount = null;
+
+const statusMsg = document.getElementById('statusMsg');
+function setStatus(text, type){
+  statusMsg.textContent = text || '';
+  statusMsg.className = 'status-msg' + (type ? ' ' + type : '');
+}
+
+async function loadConfig(){
+  try{
+    const res = await window.storage.get(CFG_KEY, false);
+    if(res && res.value){ cfg = { ...cfg, ...JSON.parse(res.value) }; }
+  }catch(e){ /* no config yet */ }
+  document.getElementById('googleClientId').value = cfg.googleClientId || '';
+  document.getElementById('msClientId').value = cfg.msClientId || '';
+  document.getElementById('msTenant').value = cfg.msTenant || 'common';
+}
+
+async function saveConfig(){
+  cfg.googleClientId = document.getElementById('googleClientId').value.trim();
+  cfg.msClientId = document.getElementById('msClientId').value.trim();
+  cfg.msTenant = document.getElementById('msTenant').value.trim() || 'common';
+  try{
+    await window.storage.set(CFG_KEY, JSON.stringify(cfg), false);
+    setStatus('Settings saved.', 'ok');
+  }catch(e){
+    setStatus('Could not save settings.', 'error');
+  }
+  document.getElementById('settingsPanel').classList.remove('open');
+}
+
+document.getElementById('settingsToggle').onclick = () => {
+  document.getElementById('settingsPanel').classList.toggle('open');
+};
+document.getElementById('saveCfgBtn').onclick = saveConfig;
+
+function updateConnPills(){
+  const gPill = document.getElementById('googlePill');
+  const gLabel = document.getElementById('googlePillLabel');
+  const gBtn = document.getElementById('googleConnectBtn');
+  if(googleToken){
+    gPill.classList.add('connected');
+    gLabel.textContent = 'Google Calendar: connected';
+    gBtn.textContent = 'Reconnect';
+  } else {
+    gPill.classList.remove('connected');
+    gLabel.textContent = 'Google Calendar: not connected';
+    gBtn.textContent = 'Connect';
+  }
+
+  const mPill = document.getElementById('msPill');
+  const mLabel = document.getElementById('msPillLabel');
+  const mBtn = document.getElementById('msConnectBtn');
+  if(msAccount){
+    mPill.classList.add('connected');
+    mLabel.textContent = 'Outlook: connected';
+    mBtn.textContent = 'Reconnect';
+  } else {
+    mPill.classList.remove('connected');
+    mLabel.textContent = 'Outlook: not connected';
+    mBtn.textContent = 'Connect';
+  }
+}
+
+function connectGoogle(){
+  if(!cfg.googleClientId){
+    setStatus('Add your Google OAuth Client ID in "Client ID settings" first.', 'error');
+    document.getElementById('settingsPanel').classList.add('open');
+    return;
+  }
+  if(typeof google === 'undefined' || !google.accounts){
+    setStatus('Google library still loading — try again in a second.', 'error');
+    return;
+  }
+  googleTokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: cfg.googleClientId,
+    scope: 'https://www.googleapis.com/auth/calendar.events',
+    callback: (resp) => {
+      if(resp.error){ setStatus('Google connection failed: ' + resp.error, 'error'); return; }
+      googleToken = resp.access_token;
+      setStatus('Google Calendar connected.', 'ok');
+      updateConnPills();
+    }
+  });
+  googleTokenClient.requestAccessToken();
+}
+
+async function connectMicrosoft(){
+  if(!cfg.msClientId){
+    setStatus('Add your Microsoft Application (client) ID in "Client ID settings" first.', 'error');
+    document.getElementById('settingsPanel').classList.add('open');
+    return;
+  }
+  if(typeof msal === 'undefined'){
+    setStatus('Microsoft library still loading — try again in a second.', 'error');
+    return;
+  }
+  try{
+    msalInstance = new msal.PublicClientApplication({
+      auth: {
+        clientId: cfg.msClientId,
+        authority: 'https://login.microsoftonline.com/' + (cfg.msTenant || 'common'),
+        redirectUri: window.location.href.split('#')[0]
+      }
+    });
+    await msalInstance.initialize();
+    const loginResp = await msalInstance.loginPopup({ scopes: ['Calendars.ReadWrite'] });
+    msAccount = loginResp.account;
+    setStatus('Outlook connected.', 'ok');
+    updateConnPills();
+  }catch(e){
+    setStatus('Outlook connection failed: ' + (e.message || e), 'error');
+  }
+}
+
+async function getMsToken(){
+  if(!msalInstance || !msAccount) return null;
+  try{
+    const res = await msalInstance.acquireTokenSilent({ scopes: ['Calendars.ReadWrite'], account: msAccount });
+    return res.accessToken;
+  }catch(e){
+    try{
+      const res = await msalInstance.acquireTokenPopup({ scopes: ['Calendars.ReadWrite'] });
+      return res.accessToken;
+    }catch(e2){
+      setStatus('Could not get Outlook access token: ' + (e2.message || e2), 'error');
+      return null;
+    }
+  }
+}
+
+document.getElementById('googleConnectBtn').onclick = connectGoogle;
+document.getElementById('msConnectBtn').onclick = connectMicrosoft;
+
+const input = document.getElementById('input');
+const dueInput = document.getElementById('dueInput');
+const toggleBtns = document.querySelectorAll('.toggle button');
+const flagRemind = document.getElementById('flagRemind');
+const remindLabel = document.getElementById('remindLabel');
+const addBtn = document.getElementById('addBtn');
+const lists = document.getElementById('lists');
+
+function calendarFor(cat){ return cat === 'work' ? 'Outlook' : 'Google Calendar'; }
+
+document.querySelectorAll('#catFilterGroup .chip').forEach(btn => {
+  btn.onclick = () => {
+    filterCategory = btn.dataset.val;
+    document.querySelectorAll('#catFilterGroup .chip').forEach(b => b.classList.toggle('active', b === btn));
+    render();
+  };
+});
+
+document.querySelectorAll('#statusFilterGroup .chip').forEach(btn => {
+  btn.onclick = () => {
+    filterStatus = btn.dataset.val;
+    document.querySelectorAll('#statusFilterGroup .chip').forEach(b => b.classList.toggle('active', b === btn));
+    render();
+  };
+});
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  searchQuery = e.target.value.trim().toLowerCase();
+  render();
+});
+
+toggleBtns.forEach(btn => {
+  btn.onclick = () => {
+    category = btn.dataset.cat;
+    toggleBtns.forEach(b => b.classList.toggle('active', b === btn));
+    remindLabel.textContent = 'Send to ' + calendarFor(category);
+  };
+});
+
+flagRemind.onclick = () => {
+  remindFlag = !remindFlag;
+  flagRemind.classList.toggle('active', remindFlag);
+};
+
+async function load(){
+  try{
+    const res = await window.storage.get(KEY, false);
+    items = res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){
+    items = [];
+  }
+  render();
+}
+
+async function save(){
+  try{
+    await window.storage.set(KEY, JSON.stringify(items), false);
+  }catch(e){
+    console.error('Could not save', e);
+  }
+}
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+async function addItem(){
+  const text = input.value.trim();
+  if(!text) return;
+  items.unshift({
+    id: uid(),
+    text,
+    category,
+    due: dueInput.value || null,
+    remind: remindFlag,
+    done: false,
+    createdAt: Date.now()
+  });
+  input.value = '';
+  dueInput.value = '';
+  remindFlag = false;
+  flagRemind.classList.remove('active');
+  await save();
+  render();
+  input.focus();
+}
+
+addBtn.onclick = addItem;
+input.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter' && (e.metaKey || e.ctrlKey)){ addItem(); }
+});
+
+async function toggleDone(id){
+  const it = items.find(i => i.id === id);
+  if(it){ it.done = !it.done; await save(); render(); }
+}
+
+function startEdit(id){ editingId = id; render(); }
+function cancelEdit(){ editingId = null; render(); }
+
+async function saveEdit(id, newText, newDue, newCategory){
+  const it = items.find(i => i.id === id);
+  if(it && newText.trim()){
+    it.text = newText.trim();
+    it.due = newDue || null;
+    it.category = newCategory;
+    await save();
+  }
+  editingId = null;
+  render();
+}
+
+async function removeItem(id){
+  items = items.filter(i => i.id !== id);
+  await save();
+  render();
+}
+
+function pad(n){ return String(n).padStart(2, '0'); }
+
+function toICSDate(d){
+  return d.getUTCFullYear() + pad(d.getUTCMonth()+1) + pad(d.getUTCDate()) + 'T' +
+         pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds()) + 'Z';
+}
+
+function escapeICS(text){
+  return text.replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+}
+
+function downloadICS(it){
+  const start = new Date(it.due);
+  const end = new Date(start.getTime() + 30*60000);
+  const now = new Date();
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Docket//EN',
+    'BEGIN:VEVENT',
+    'UID:' + it.id + '@docket',
+    'DTSTAMP:' + toICSDate(now),
+    'DTSTART:' + toICSDate(start),
+    'DTEND:' + toICSDate(end),
+    'SUMMARY:' + escapeICS(it.text),
+    'CATEGORIES:' + (it.category === 'work' ? 'Work' : 'Personal'),
+    'BEGIN:VALARM',
+    'TRIGGER:-PT30M',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:Reminder',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+
+  const blob = new Blob([ics], { type: 'text/calendar' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = it.text.slice(0,40).replace(/[^a-z0-9]+/gi,'-') + '.ics';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function isoLocal(d){
+  // returns ISO string without timezone conversion issues, using local wall-clock time
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T' +
+         pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00';
+}
+
+async function createGoogleEvent(it){
+  const start = new Date(it.due);
+  const end = new Date(start.getTime() + 30*60000);
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const body = {
+    summary: it.text,
+    start: { dateTime: isoLocal(start), timeZone: tz },
+    end: { dateTime: isoLocal(end), timeZone: tz },
+    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 30 }] }
+  };
+  const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + googleToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if(!res.ok){ throw new Error('Google API error ' + res.status); }
+  return res.json();
+}
+
+async function createOutlookEvent(it){
+  const token = await getMsToken();
+  if(!token) throw new Error('No Outlook access token');
+  const start = new Date(it.due);
+  const end = new Date(start.getTime() + 30*60000);
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const body = {
+    subject: it.text,
+    start: { dateTime: isoLocal(start), timeZone: tz },
+    end: { dateTime: isoLocal(end), timeZone: tz },
+    isReminderOn: true,
+    reminderMinutesBeforeStart: 30
+  };
+  const res = await fetch('https://graph.microsoft.com/v1.0/me/events', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if(!res.ok){ throw new Error('Microsoft Graph error ' + res.status); }
+  return res.json();
+}
+
+async function pushToCalendar(it){
+  const wantsGoogle = it.category === 'personal';
+  try{
+    if(wantsGoogle){
+      if(!googleToken){ setStatus('Connect Google Calendar first (top of page).', 'error'); return; }
+      await createGoogleEvent(it);
+      setStatus('Added "' + it.text.slice(0,40) + '" to Google Calendar.', 'ok');
+    } else {
+      if(!msAccount){ setStatus('Connect Outlook first (top of page).', 'error'); return; }
+      await createOutlookEvent(it);
+      setStatus('Added "' + it.text.slice(0,40) + '" to Outlook.', 'ok');
+    }
+  }catch(e){
+    setStatus('Could not create the event: ' + (e.message || e) + '. Downloading a backup .ics instead.', 'error');
+    downloadICS(it);
+  }
+}
+
+function fmtDue(dueStr){
+  const d = new Date(dueStr);
+  const opts = { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' };
+  return d.toLocaleString('en-US', opts);
+}
+
+function dueStatus(dueStr){
+  const d = new Date(dueStr);
+  const now = new Date();
+  const diffH = (d - now) / 36e5;
+  if(diffH < 0) return 'overdue';
+  if(diffH < 24) return 'soon';
+  return 'normal';
+}
+
+function renderItem(it){
+  const div = document.createElement('div');
+
+  if(editingId === it.id){
+    div.className = 'item';
+    div.innerHTML = `
+      <div class="edit-form">
+        <textarea class="edit-text" rows="2"></textarea>
+        <div class="edit-form-row">
+          <div class="toggle edit-cat-toggle">
+            <button data-cat="work" class="${it.category==='work'?'active':''}">Work</button>
+            <button data-cat="personal" class="${it.category==='personal'?'active':''}">Personal</button>
+          </div>
+          <input type="datetime-local" class="dt-input edit-due">
+          <button class="edit-save">Save</button>
+          <button class="edit-cancel">Cancel</button>
+        </div>
+      </div>
+    `;
+    const textArea = div.querySelector('.edit-text');
+    textArea.value = it.text;
+    const dueField = div.querySelector('.edit-due');
+    dueField.value = it.due || '';
+    let editCat = it.category;
+    div.querySelectorAll('.edit-cat-toggle button').forEach(btn => {
+      btn.onclick = () => {
+        editCat = btn.dataset.cat;
+        div.querySelectorAll('.edit-cat-toggle button').forEach(b => b.classList.toggle('active', b === btn));
+      };
+    });
+    div.querySelector('.edit-save').onclick = () => saveEdit(it.id, textArea.value, dueField.value, editCat);
+    div.querySelector('.edit-cancel').onclick = cancelEdit;
+    return div;
+  }
+
+  div.className = 'item' + (it.done ? ' done' : '');
+  const dueBadge = it.due ? `<span class="tag due ${dueStatus(it.due)}">${dueStatus(it.due)==='overdue'?'Overdue · ':'Due '}${fmtDue(it.due)}</span>` : '';
+  const remindBadge = it.remind ? `<span class="tag remind">→ ${calendarFor(it.category)}</span>` : '';
+  div.innerHTML = `
+    <div class="check" data-id="${it.id}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    </div>
+    <div class="item-body">
+      <div class="item-text"></div>
+      <div class="item-meta">
+        <span class="tag ${it.category}">${it.category === 'work' ? 'Work' : 'Personal'}</span>
+        ${dueBadge}
+        ${remindBadge}
+      </div>
+    </div>
+    ${it.due ? `<button class="cal-btn" data-id="${it.id}">+ ${it.category === 'personal' ? 'Google Calendar' : 'Outlook'}</button>` : ''}
+    <button class="edit-btn" data-id="${it.id}">✎</button>
+    <button class="del" data-id="${it.id}">×</button>
+  `;
+  div.querySelector('.item-text').textContent = it.text;
+  div.querySelector('.check').onclick = () => toggleDone(it.id);
+  div.querySelector('.del').onclick = () => removeItem(it.id);
+  div.querySelector('.edit-btn').onclick = () => startEdit(it.id);
+  const calBtn = div.querySelector('.cal-btn');
+  if(calBtn){ calBtn.onclick = () => pushToCalendar(it); }
+  return div;
+}
+
+function applyFilters(list){
+  return list.filter(it => {
+    if(filterCategory !== 'all' && it.category !== filterCategory) return false;
+    if(searchQuery && !it.text.toLowerCase().includes(searchQuery)) return false;
+    return true;
+  });
+}
+
+function monthLabel(dueStr){
+  const d = new Date(dueStr);
+  return d.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+}
+
+function renderSection(container, key, title, arr, isOverdue){
+  if(arr.length === 0) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'section' + (isOverdue ? ' overdue' : '');
+  wrap.innerHTML = `<div class="section-head"><span class="section-title">${title}</span><span class="section-count">${arr.length}</span><span class="section-line"></span></div>`;
+  arr.forEach(it => wrap.appendChild(renderItem(it)));
+  container.appendChild(wrap);
+}
+
+function renderUpcomingGrouped(container, arr){
+  if(arr.length === 0) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'section';
+  wrap.innerHTML = `<div class="section-head"><span class="section-title">Upcoming</span><span class="section-count">${arr.length}</span><span class="section-line"></span></div>`;
+  let currentMonth = null;
+  let groupDiv = null;
+  arr.forEach(it => {
+    const label = monthLabel(it.due);
+    if(label !== currentMonth){
+      currentMonth = label;
+      groupDiv = document.createElement('div');
+      groupDiv.className = 'month-group';
+      groupDiv.innerHTML = `<div class="month-label">${label}</div>`;
+      wrap.appendChild(groupDiv);
+    }
+    groupDiv.appendChild(renderItem(it));
+  });
+  container.appendChild(wrap);
+}
+
+function render(){
+  lists.innerHTML = '';
+
+  if(items.length === 0){
+    lists.innerHTML = '<div class="empty">Your docket is empty — add the first item above.</div>';
+    return;
+  }
+
+  let pool = items;
+  if(filterStatus === 'active') pool = pool.filter(i => !i.done);
+  else if(filterStatus === 'done') pool = pool.filter(i => i.done);
+  pool = applyFilters(pool);
+
+  if(pool.length === 0){
+    lists.innerHTML = '<div class="empty">Nothing matches these filters.</div>';
+    return;
+  }
+
+  const active = pool.filter(i => !i.done);
+  const done = pool.filter(i => i.done);
+
+  const overdue = active.filter(i => i.due && dueStatus(i.due) === 'overdue');
+  const upcoming = active.filter(i => i.due && dueStatus(i.due) !== 'overdue')
+                         .sort((a,b) => new Date(a.due) - new Date(b.due));
+  const noDue = active.filter(i => !i.due);
+
+  renderSection(lists, 'overdue', 'Overdue', overdue, true);
+  renderUpcomingGrouped(lists, upcoming);
+  renderSection(lists, 'nodue', 'No date', noDue, false);
+  renderSection(lists, 'done', 'Completed', done.slice(0,20), false);
+}
+
+loadConfig();
+updateConnPills();
+load();
+</script>
+</body>
+</html>
