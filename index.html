@@ -523,6 +523,27 @@ let filterCategory = 'all';
 let filterStatus = 'active';
 let searchQuery = '';
 
+// Docket can run in two places: inside a Claude artifact (window.storage API)
+// or hosted standalone, e.g. on GitHub Pages (no window.storage, uses localStorage instead).
+const hasClaudeStorage = (typeof window.storage !== 'undefined');
+
+async function storageGet(key){
+  if(hasClaudeStorage){
+    try{ return await window.storage.get(key, false); }
+    catch(e){ return null; }
+  }
+  const v = localStorage.getItem(key);
+  return v !== null ? { key, value: v, shared: false } : null;
+}
+
+async function storageSet(key, value){
+  if(hasClaudeStorage){
+    return await window.storage.set(key, value, false);
+  }
+  localStorage.setItem(key, value);
+  return { key, value, shared: false };
+}
+
 let cfg = { googleClientId: '', msClientId: '', msTenant: 'common' };
 let googleToken = null;
 let googleTokenClient = null;
@@ -537,7 +558,7 @@ function setStatus(text, type){
 
 async function loadConfig(){
   try{
-    const res = await window.storage.get(CFG_KEY, false);
+    const res = await storageGet(CFG_KEY);
     if(res && res.value){ cfg = { ...cfg, ...JSON.parse(res.value) }; }
   }catch(e){ /* no config yet */ }
   document.getElementById('googleClientId').value = cfg.googleClientId || '';
@@ -550,7 +571,7 @@ async function saveConfig(){
   cfg.msClientId = document.getElementById('msClientId').value.trim();
   cfg.msTenant = document.getElementById('msTenant').value.trim() || 'common';
   try{
-    await window.storage.set(CFG_KEY, JSON.stringify(cfg), false);
+    await storageSet(CFG_KEY, JSON.stringify(cfg));
     setStatus('Settings saved.', 'ok');
   }catch(e){
     setStatus('Could not save settings.', 'error');
@@ -707,7 +728,7 @@ flagRemind.onclick = () => {
 
 async function load(){
   try{
-    const res = await window.storage.get(KEY, false);
+    const res = await storageGet(KEY);
     items = res && res.value ? JSON.parse(res.value) : [];
   }catch(e){
     items = [];
@@ -717,7 +738,7 @@ async function load(){
 
 async function save(){
   try{
-    await window.storage.set(KEY, JSON.stringify(items), false);
+    await storageSet(KEY, JSON.stringify(items));
   }catch(e){
     console.error('Could not save', e);
   }
