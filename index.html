@@ -192,6 +192,156 @@
     background:var(--card);
   }
 
+  .dtp{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    position:relative;
+  }
+  .dtp-date-btn{
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:7px 12px;
+    font-size:12.5px;
+    font-weight:500;
+    color:var(--ink-soft);
+    background:var(--card);
+    cursor:pointer;
+    font-family:'Inter', sans-serif;
+    white-space:nowrap;
+  }
+  .dtp-date-btn:hover{ border-color:var(--ink-faint); }
+  .dtp-date-btn.has-date{ color:var(--ink); border-color:var(--ink); }
+  .dtp-time-input{
+    width:60px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:7px 6px;
+    font-size:12.5px;
+    text-align:center;
+    font-family:'Inter', sans-serif;
+    color:var(--ink);
+    background:var(--card);
+    outline:none;
+    letter-spacing:0.02em;
+  }
+  .dtp-time-input:focus{ border-color:var(--ink); }
+  .dtp-time-input::placeholder{ color:var(--ink-faint); }
+
+  .dtp-time-wrap{ position:relative; display:inline-block; }
+  .dtp-time-list{
+    display:none;
+    position:absolute;
+    top:calc(100% + 6px);
+    left:0;
+    z-index:30;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    box-shadow:0 10px 28px var(--shadow);
+    max-height:184px;
+    overflow-y:auto;
+    width:76px;
+    padding:4px;
+  }
+  .dtp-time-option{
+    display:block;
+    width:100%;
+    text-align:center;
+    padding:6px 0;
+    font-size:12px;
+    border:none;
+    background:none;
+    cursor:pointer;
+    border-radius:6px;
+    font-family:'Inter', sans-serif;
+    color:var(--ink);
+  }
+  .dtp-time-option:hover{ background:#F1F1EF; }
+  .dtp-time-option.selected{ background:var(--ink); color:#fff; }
+
+  .dtp-calendar{
+    position:absolute;
+    top:calc(100% + 8px);
+    left:0;
+    z-index:30;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px;
+    box-shadow:0 10px 28px var(--shadow);
+    width:236px;
+  }
+  .dtp-cal-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:10px;
+  }
+  .dtp-cal-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+  .dtp-cal-head button{
+    border:none;
+    background:none;
+    cursor:pointer;
+    color:var(--ink-soft);
+    font-size:15px;
+    line-height:1;
+    padding:4px 8px;
+    border-radius:6px;
+    font-family:'Inter', sans-serif;
+  }
+  .dtp-cal-head button:hover{ background:#F1F1EF; color:var(--ink); }
+  .dtp-weekdays{
+    display:grid;
+    grid-template-columns:repeat(7, 1fr);
+    text-align:center;
+    font-size:10px;
+    font-weight:600;
+    letter-spacing:0.03em;
+    color:var(--ink-faint);
+    margin-bottom:6px;
+  }
+  .dtp-days{
+    display:grid;
+    grid-template-columns:repeat(7, 1fr);
+    gap:2px;
+  }
+  .dtp-day{
+    border:none;
+    background:none;
+    padding:7px 0;
+    font-size:12px;
+    border-radius:7px;
+    cursor:pointer;
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+  }
+  .dtp-day.empty{ cursor:default; }
+  .dtp-day:hover:not(.empty){ background:#F1F1EF; }
+  .dtp-day.today{ color:var(--work); font-weight:700; }
+  .dtp-day.selected{ background:var(--ink); color:#fff; }
+  .dtp-cal-footer{
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px solid var(--line);
+    text-align:right;
+  }
+  .dtp-clear{
+    border:none;
+    background:none;
+    color:var(--ink-faint);
+    font-size:11.5px;
+    cursor:pointer;
+    text-decoration:underline;
+    font-family:'Inter', sans-serif;
+  }
+  .dtp-clear:hover{ color:var(--overdue); }
+
   .remind-pill{
     display:inline-flex;
     align-items:center;
@@ -458,7 +608,7 @@
   <header>
     <p class="kicker">Quick capture</p>
     <h1>Docket</h1>
-    <p class="sub">Connect Google Calendar once, then <strong>+ Calendar</strong> creates the event directly — Work and Personal items are tagged and color-coded, all on one calendar.</p>
+    <p class="sub">Connect Google Calendar once. Items with a due date are added automatically — and removed from your calendar the moment you delete them here.</p>
   </header>
 
   <div class="connections">
@@ -481,8 +631,7 @@
         <button data-cat="work" class="active">Work</button>
         <button data-cat="personal">Personal</button>
       </div>
-      <input type="datetime-local" id="dueInput" class="dt-input" title="Due date (optional)">
-      <div class="remind-pill" id="flagRemind"><span class="remind-dot"></span><span id="remindLabel">Send to Google Calendar</span></div>
+      <div class="dtp" id="dueDtp"></div>
       <button class="btn-add" id="addBtn">Add</button>
     </div>
   </div>
@@ -511,7 +660,6 @@ const KEY = 'docket:items';
 const CFG_KEY = 'docket:config';
 let items = [];
 let category = 'work';
-let remindFlag = false;
 let editingId = null;
 let filterCategory = 'all';
 let filterStatus = 'active';
@@ -613,10 +761,8 @@ function connectGoogle(){
 document.getElementById('googleConnectBtn').onclick = connectGoogle;
 
 const input = document.getElementById('input');
-const dueInput = document.getElementById('dueInput');
+const duePicker = createDateTimePicker(document.getElementById('dueDtp'), '');
 const toggleBtns = document.querySelectorAll('.toggle button');
-const flagRemind = document.getElementById('flagRemind');
-const remindLabel = document.getElementById('remindLabel');
 const addBtn = document.getElementById('addBtn');
 const lists = document.getElementById('lists');
 
@@ -647,14 +793,8 @@ toggleBtns.forEach(btn => {
   btn.onclick = () => {
     category = btn.dataset.cat;
     toggleBtns.forEach(b => b.classList.toggle('active', b === btn));
-    remindLabel.textContent = 'Send to ' + calendarFor(category);
   };
 });
-
-flagRemind.onclick = () => {
-  remindFlag = !remindFlag;
-  flagRemind.classList.toggle('active', remindFlag);
-};
 
 async function load(){
   try{
@@ -679,22 +819,37 @@ function uid(){ return Date.now().toString(36) + Math.random().toString(36).slic
 async function addItem(){
   const text = input.value.trim();
   if(!text) return;
-  items.unshift({
+  const newItem = {
     id: uid(),
     text,
     category,
-    due: dueInput.value || null,
-    remind: remindFlag,
+    due: duePicker.getValue() || null,
+    googleEventId: null,
     done: false,
     createdAt: Date.now()
-  });
+  };
+  items.unshift(newItem);
   input.value = '';
-  dueInput.value = '';
-  remindFlag = false;
-  flagRemind.classList.remove('active');
+  duePicker.setValue('');
   await save();
   render();
   input.focus();
+
+  if(newItem.due){
+    if(!googleToken){
+      setStatus('Note saved. Connect Google Calendar (top of page) to auto-add reminders.', 'error');
+    } else {
+      try{
+        const ev = await createGoogleEvent(newItem);
+        newItem.googleEventId = ev.id;
+        await save();
+        render();
+        setStatus('Added "' + newItem.text.slice(0,40) + '" to Google Calendar.', 'ok');
+      }catch(e){
+        setStatus('Note saved, but could not add to Google Calendar: ' + (e.message || e), 'error');
+      }
+    }
+  }
 }
 
 addBtn.onclick = addItem;
@@ -712,23 +867,234 @@ function cancelEdit(){ editingId = null; render(); }
 
 async function saveEdit(id, newText, newDue, newCategory){
   const it = items.find(i => i.id === id);
-  if(it && newText.trim()){
-    it.text = newText.trim();
-    it.due = newDue || null;
-    it.category = newCategory;
-    await save();
+  if(!it || !newText.trim()){
+    editingId = null;
+    render();
+    return;
   }
+
+  const hadDue = !!it.due;
+  it.text = newText.trim();
+  it.due = newDue || null;
+  it.category = newCategory;
   editingId = null;
+  await save();
   render();
+
+  if(googleToken){
+    try{
+      if(it.due && it.googleEventId){
+        await updateGoogleEvent(it);
+        setStatus('Google Calendar event updated.', 'ok');
+      } else if(it.due && !it.googleEventId){
+        const ev = await createGoogleEvent(it);
+        it.googleEventId = ev.id;
+        await save();
+        setStatus('Added "' + it.text.slice(0,40) + '" to Google Calendar.', 'ok');
+      } else if(!it.due && hadDue && it.googleEventId){
+        await deleteGoogleEvent(it.googleEventId);
+        it.googleEventId = null;
+        await save();
+        setStatus('Removed the date, so it was taken off Google Calendar too.', 'ok');
+      }
+    }catch(e){
+      setStatus('Saved locally, but Google Calendar sync failed: ' + (e.message || e), 'error');
+    }
+  }
 }
 
 async function removeItem(id){
+  const it = items.find(i => i.id === id);
+  if(it && it.googleEventId && googleToken){
+    try{
+      await deleteGoogleEvent(it.googleEventId);
+    }catch(e){
+      setStatus('Removed locally, but could not remove from Google Calendar: ' + (e.message || e), 'error');
+    }
+  }
   items = items.filter(i => i.id !== id);
   await save();
   render();
 }
 
 function pad(n){ return String(n).padStart(2, '0'); }
+function pad2(n){ return String(n).padStart(2, '0'); }
+
+function createDateTimePicker(root, initialDue){
+  root.innerHTML = `
+    <button type="button" class="dtp-date-btn">Pick a date</button>
+    <div class="dtp-time-wrap">
+      <input type="text" class="dtp-time-input" placeholder="HH:MM" maxlength="5" inputmode="numeric">
+      <div class="dtp-time-list" style="display:none;"></div>
+    </div>
+    <div class="dtp-calendar" style="display:none;">
+      <div class="dtp-cal-head">
+        <button type="button" class="dtp-prev">‹</button>
+        <span class="dtp-cal-title"></span>
+        <button type="button" class="dtp-next">›</button>
+      </div>
+      <div class="dtp-weekdays"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+      <div class="dtp-days"></div>
+      <div class="dtp-cal-footer"><button type="button" class="dtp-clear">Clear date</button></div>
+    </div>
+  `;
+
+  let selectedDate = null;
+  let viewMonth = new Date();
+  const dateBtn = root.querySelector('.dtp-date-btn');
+  const timeInput = root.querySelector('.dtp-time-input');
+  const timeList = root.querySelector('.dtp-time-list');
+  const calendar = root.querySelector('.dtp-calendar');
+  const calTitle = root.querySelector('.dtp-cal-title');
+  const daysWrap = root.querySelector('.dtp-days');
+
+  function applyInitial(due){
+    if(due){
+      const [d, t] = due.split('T');
+      selectedDate = d;
+      timeInput.value = t ? t.slice(0,5) : '';
+      viewMonth = new Date(d + 'T00:00:00');
+    } else {
+      selectedDate = null;
+      timeInput.value = '';
+      viewMonth = new Date();
+    }
+  }
+
+  function fmtDateLabel(dStr){
+    const d = new Date(dStr + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { day:'numeric', month:'short', year:'numeric' });
+  }
+
+  function updateButton(){
+    dateBtn.textContent = selectedDate ? fmtDateLabel(selectedDate) : 'Pick a date';
+    dateBtn.classList.toggle('has-date', !!selectedDate);
+  }
+
+  function renderCal(){
+    const year = viewMonth.getFullYear();
+    const month = viewMonth.getMonth();
+    calTitle.textContent = viewMonth.toLocaleDateString('en-US', { month:'long', year:'numeric' });
+    const firstDay = new Date(year, month, 1);
+    const startOffset = firstDay.getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const today = new Date();
+    const todayStr = today.getFullYear() + '-' + pad2(today.getMonth()+1) + '-' + pad2(today.getDate());
+
+    daysWrap.innerHTML = '';
+    for(let i = 0; i < startOffset; i++){
+      const empty = document.createElement('span');
+      empty.className = 'dtp-day empty';
+      daysWrap.appendChild(empty);
+    }
+    for(let day = 1; day <= daysInMonth; day++){
+      const dStr = year + '-' + pad2(month+1) + '-' + pad2(day);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dtp-day' + (dStr === todayStr ? ' today' : '') + (dStr === selectedDate ? ' selected' : '');
+      btn.textContent = day;
+      btn.onclick = () => {
+        selectedDate = dStr;
+        updateButton();
+        renderCal();
+        calendar.style.display = 'none';
+      };
+      daysWrap.appendChild(btn);
+    }
+  }
+
+  function renderTimeList(){
+    timeList.innerHTML = '';
+    for(let h = 0; h < 24; h++){
+      for(let m = 0; m < 60; m += 15){
+        const t = pad2(h) + ':' + pad2(m);
+        const opt = document.createElement('button');
+        opt.type = 'button';
+        opt.className = 'dtp-time-option' + (t === timeInput.value ? ' selected' : '');
+        opt.textContent = t;
+        opt.dataset.time = t;
+        opt.onclick = () => {
+          timeInput.value = t;
+          timeList.style.display = 'none';
+        };
+        timeList.appendChild(opt);
+      }
+    }
+  }
+
+  applyInitial(initialDue);
+  updateButton();
+  renderCal();
+  renderTimeList();
+
+  dateBtn.onclick = () => {
+    timeList.style.display = 'none';
+    calendar.style.display = calendar.style.display === 'none' ? 'block' : 'none';
+  };
+  root.querySelector('.dtp-prev').onclick = () => { viewMonth.setMonth(viewMonth.getMonth() - 1); renderCal(); };
+  root.querySelector('.dtp-next').onclick = () => { viewMonth.setMonth(viewMonth.getMonth() + 1); renderCal(); };
+  root.querySelector('.dtp-clear').onclick = () => {
+    selectedDate = null;
+    timeInput.value = '';
+    updateButton();
+    renderCal();
+    renderTimeList();
+    calendar.style.display = 'none';
+  };
+
+  timeInput.addEventListener('focus', () => {
+    calendar.style.display = 'none';
+    renderTimeList();
+    timeList.style.display = 'block';
+    const sel = timeList.querySelector('.selected');
+    if(sel) sel.scrollIntoView({ block: 'center' });
+  });
+  timeInput.addEventListener('click', () => {
+    renderTimeList();
+    timeList.style.display = 'block';
+  });
+  timeInput.addEventListener('input', () => {
+    timeInput.value = timeInput.value.replace(/[^0-9:]/g, '');
+  });
+  timeInput.addEventListener('blur', () => {
+    const m = timeInput.value.match(/^(\d{1,2}):?(\d{2})?$/);
+    if(m){
+      const hh = Math.min(23, parseInt(m[1], 10));
+      const mm = m[2] ? Math.min(59, parseInt(m[2], 10)) : 0;
+      timeInput.value = pad2(hh) + ':' + pad2(mm);
+    } else if(timeInput.value.trim() === ''){
+      timeInput.value = '';
+    }
+    renderTimeList();
+  });
+
+  return {
+    getValue(){
+      if(!selectedDate) return '';
+      const t = /^\d{2}:\d{2}$/.test(timeInput.value) ? timeInput.value : '00:00';
+      return selectedDate + 'T' + t;
+    },
+    setValue(due){
+      applyInitial(due);
+      updateButton();
+      renderCal();
+    }
+  };
+}
+
+// Close any open calendar/time dropdown when clicking outside it (single global listener).
+document.addEventListener('click', (e) => {
+  document.querySelectorAll('.dtp').forEach(root => {
+    const cal = root.querySelector('.dtp-calendar');
+    const timeList = root.querySelector('.dtp-time-list');
+    if(cal && cal.style.display !== 'none' && !root.contains(e.target)){
+      cal.style.display = 'none';
+    }
+    if(timeList && timeList.style.display !== 'none' && !root.contains(e.target)){
+      timeList.style.display = 'none';
+    }
+  });
+});
 
 function toICSDate(d){
   return d.getUTCFullYear() + pad(d.getUTCMonth()+1) + pad(d.getUTCDate()) + 'T' +
@@ -804,10 +1170,43 @@ async function createGoogleEvent(it){
   return res.json();
 }
 
+async function updateGoogleEvent(it){
+  const start = new Date(it.due);
+  const end = new Date(start.getTime() + 30*60000);
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const tagLabel = it.category === 'work' ? 'Work' : 'Personal';
+  const body = {
+    summary: `[${tagLabel}] ${it.text}`,
+    colorId: colorIdFor(it.category),
+    start: { dateTime: isoLocal(start), timeZone: tz },
+    end: { dateTime: isoLocal(end), timeZone: tz },
+    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 30 }] }
+  };
+  const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/' + it.googleEventId, {
+    method: 'PATCH',
+    headers: { 'Authorization': 'Bearer ' + googleToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if(!res.ok){ throw new Error('Google API error ' + res.status); }
+  return res.json();
+}
+
+async function deleteGoogleEvent(eventId){
+  const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/' + eventId, {
+    method: 'DELETE',
+    headers: { 'Authorization': 'Bearer ' + googleToken }
+  });
+  // Google returns 204 on success, 410 if it was already deleted — both are fine.
+  if(!res.ok && res.status !== 410){ throw new Error('Google API error ' + res.status); }
+}
+
 async function pushToCalendar(it){
   try{
     if(!googleToken){ setStatus('Connect Google Calendar first (top of page).', 'error'); return; }
-    await createGoogleEvent(it);
+    const ev = await createGoogleEvent(it);
+    it.googleEventId = ev.id;
+    await save();
+    render();
     setStatus('Added "' + it.text.slice(0,40) + '" to Google Calendar (' + (it.category === 'work' ? 'Work' : 'Personal') + ').', 'ok');
   }catch(e){
     setStatus('Could not create the event: ' + (e.message || e) + '. Downloading a backup .ics instead.', 'error');
@@ -843,7 +1242,7 @@ function renderItem(it){
             <button data-cat="work" class="${it.category==='work'?'active':''}">Work</button>
             <button data-cat="personal" class="${it.category==='personal'?'active':''}">Personal</button>
           </div>
-          <input type="datetime-local" class="dt-input edit-due">
+          <div class="dtp edit-due-dtp"></div>
           <button class="edit-save">Save</button>
           <button class="edit-cancel">Cancel</button>
         </div>
@@ -851,8 +1250,7 @@ function renderItem(it){
     `;
     const textArea = div.querySelector('.edit-text');
     textArea.value = it.text;
-    const dueField = div.querySelector('.edit-due');
-    dueField.value = it.due || '';
+    const editDuePicker = createDateTimePicker(div.querySelector('.edit-due-dtp'), it.due || '');
     let editCat = it.category;
     div.querySelectorAll('.edit-cat-toggle button').forEach(btn => {
       btn.onclick = () => {
@@ -860,14 +1258,14 @@ function renderItem(it){
         div.querySelectorAll('.edit-cat-toggle button').forEach(b => b.classList.toggle('active', b === btn));
       };
     });
-    div.querySelector('.edit-save').onclick = () => saveEdit(it.id, textArea.value, dueField.value, editCat);
+    div.querySelector('.edit-save').onclick = () => saveEdit(it.id, textArea.value, editDuePicker.getValue(), editCat);
     div.querySelector('.edit-cancel').onclick = cancelEdit;
     return div;
   }
 
   div.className = 'item' + (it.done ? ' done' : '');
   const dueBadge = it.due ? `<span class="tag due ${dueStatus(it.due)}">${dueStatus(it.due)==='overdue'?'Overdue · ':'Due '}${fmtDue(it.due)}</span>` : '';
-  const remindBadge = it.remind ? `<span class="tag remind">→ ${calendarFor(it.category)}</span>` : '';
+  const syncBadge = it.googleEventId ? `<span class="tag remind">✓ On Google Calendar</span>` : '';
   div.innerHTML = `
     <div class="check" data-id="${it.id}">
       <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -877,10 +1275,10 @@ function renderItem(it){
       <div class="item-meta">
         <span class="tag ${it.category}">${it.category === 'work' ? 'Work' : 'Personal'}</span>
         ${dueBadge}
-        ${remindBadge}
+        ${syncBadge}
       </div>
     </div>
-    ${it.due ? `<button class="cal-btn" data-id="${it.id}">+ Google Calendar</button>` : ''}
+    ${it.due && !it.googleEventId ? `<button class="cal-btn" data-id="${it.id}">+ Google Calendar</button>` : ''}
     <button class="edit-btn" data-id="${it.id}">✎</button>
     <button class="del" data-id="${it.id}">×</button>
   `;
