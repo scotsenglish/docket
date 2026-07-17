@@ -317,22 +317,41 @@
   .dtp-days{
     display:grid;
     grid-template-columns:repeat(7, 1fr);
-    gap:2px;
+    grid-auto-rows:28px;
+    align-items:stretch;
+    gap:3px;
   }
   .dtp-day{
-    border:none;
+    box-sizing:border-box;
+    border:1.5px solid transparent;
     background:none;
-    padding:7px 0;
+    -webkit-appearance:none;
+    appearance:none;
+    height:28px;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:0;
+    margin:0;
     font-size:12px;
+    line-height:1;
     border-radius:7px;
     cursor:pointer;
     color:var(--ink);
     font-family:'Inter', sans-serif;
   }
-  .dtp-day.empty{ cursor:default; }
-  .dtp-day:hover:not(.empty){ background:#F1F1EF; }
-  .dtp-day.today{ color:var(--work); font-weight:700; }
-  .dtp-day.selected{ background:var(--ink); color:#fff; }
+  .dtp-day.dtp-blank{ visibility:hidden; cursor:default; min-height:0; max-height:28px; overflow:hidden; }
+  .dtp-day:hover:not(.dtp-blank):not(.selected){ background:#F1F1EF; }
+  .dtp-day.today{
+    color:var(--work);
+    font-weight:700;
+    border-color:var(--work);
+    background:rgba(51,65,92,0.08);
+  }
+  .dtp-day.selected{ background:var(--ink); border-color:var(--ink); color:#fff; }
   .dtp-cal-footer{
     margin-top:10px;
     padding-top:10px;
@@ -1027,7 +1046,7 @@ function createDateTimePicker(root, initialDue){
     daysWrap.innerHTML = '';
     for(let i = 0; i < startOffset; i++){
       const empty = document.createElement('span');
-      empty.className = 'dtp-day empty';
+      empty.className = 'dtp-day dtp-blank';
       daysWrap.appendChild(empty);
     }
     for(let day = 1; day <= daysInMonth; day++){
